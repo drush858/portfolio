@@ -34,6 +34,18 @@ public interface CashTransactionRepository
     List<CashTransaction> findByAccountIdOrderByTransactionDateAsc(UUID accountId);
     
     @Query("""
+    	    select c.transactionType, coalesce(sum(c.amount), 0)
+    	    from CashTransaction c
+    	    where c.account.id = :accountId
+    	      and c.transactionType in (
+    	            dr.portfolio.domain.CashTransactionType.SWEEP_TO_FUTURES,
+    	            dr.portfolio.domain.CashTransactionType.SWEEP_FROM_FUTURES
+    	      )
+    	    group by c.transactionType
+    	""")
+    	List<Object[]> getSweepTotals(UUID accountId);
+    
+    @Query("""
     	    select coalesce(sum(c.amount), 0)
     	    from CashTransaction c
     	    where c.account.id = :accountId

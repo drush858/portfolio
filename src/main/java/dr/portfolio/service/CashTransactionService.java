@@ -19,6 +19,7 @@ import dr.portfolio.domain.CashTransactionType;
 import dr.portfolio.dto.CashLedgerRow;
 import dr.portfolio.dto.CashSummary;
 import dr.portfolio.dto.CashTransactionEdit;
+import dr.portfolio.dto.SweepTotals;
 import dr.portfolio.repositories.AccountRepository;
 import dr.portfolio.repositories.CashTransactionRepository;
 import dr.portfolio.repositories.TradeRepository;
@@ -40,6 +41,32 @@ public class CashTransactionService {
 		this.cashTransactionRepository = cashTransactionRepository;
 		this.accountRepository = accountRepository;
 		this.tradeRepository = tradeRepository;
+	}
+	
+	public SweepTotals getSweepTotals(UUID accountId) {
+
+	    BigDecimal sweptTo = BigDecimal.ZERO;
+	    BigDecimal sweptFrom = BigDecimal.ZERO;
+
+	    for (Object[] row : cashTransactionRepository.getSweepTotals(accountId)) {
+
+	        CashTransactionType type = (CashTransactionType) row[0];
+	        BigDecimal amount = (BigDecimal) row[1];
+
+	        switch (type) {
+	            case SWEEP_TO_FUTURES ->
+	                sweptTo = amount.abs();
+
+	            case SWEEP_FROM_FUTURES ->
+	                sweptFrom = amount.abs();
+	        }
+	    }
+
+	    return new SweepTotals(
+	            sweptTo,
+	            sweptFrom,
+	            sweptTo.subtract(sweptFrom)
+	    );
 	}
 	
 	public List<CashTransaction> findForAccount(UUID accountId) {
@@ -90,7 +117,7 @@ public class CashTransactionService {
 	private BigDecimal applySign(CashTransactionType type, BigDecimal amount) {
         // choose your rule. Example:
         return switch (type) {
-            case BUY, FEE, TRANSFER_OUT -> amount.negate();
+            case BUY, FEE, TRANSFER_OUT, SWEEP_TO_FUTURES, WITHDRAWAL, FEDERAL_WITHHOLDING -> amount.negate();
             default -> amount; // inflows
         };
     }
@@ -228,16 +255,30 @@ public class CashTransactionService {
 	        throw new IllegalArgumentException("Cash amount must be positive");
 	    }
 
-	    if (type != CashTransactionType.OPENING_BALANCE
-	        && type != CashTransactionType.TRANSFER_IN) {
-	        throw new IllegalArgumentException("Invalid cash transaction type");
-	    }
+	   // if (type != CashTransactionType.OPENING_BALANCE
+	   //     && type != CashTransactionType.TRANSFER_IN) {
+	   //   throw new IllegalArgumentException("Invalid cash transaction type");
+	   // }
 
 	    Account account = accountRepository.findById(accountId)
 	            .orElseThrow(() ->
 	                    new IllegalArgumentException("Account not found: " + accountId)
 	            );
 
+	    switch (type) {
+	    case DEPOSIT,
+	         DIVIDEND,
+	         INTEREST,
+	         INCOME,
+	         SWEEP_FROM_FUTURES,
+	         TRANSFER_IN,
+	         OPENING_BALANCE ->
+	        amount = amount.abs();
+
+	    default ->
+	        amount = amount.abs().negate();
+	    }
+	    
 	    CashTransaction txn = new CashTransaction();
 	    txn.setAccount(account);
 	    txn.setTransactionDate(transactionDate);
@@ -248,6 +289,7 @@ public class CashTransactionService {
 	    cashTransactionRepository.save(txn);
 	}
 
+	/*
 	public void addDividend(
 			UUID accountId,
 	        LocalDateTime transactionDate,
@@ -333,5 +375,5 @@ public class CashTransactionService {
 
         cashTransactionRepository.save(txn);
     }
-
+*/
 }

@@ -25,6 +25,7 @@ import dr.portfolio.domain.CashTransactionType;
 import dr.portfolio.domain.User;
 import dr.portfolio.dto.CashLedgerRow;
 import dr.portfolio.dto.CashSummary;
+import dr.portfolio.dto.SweepTotals;
 import dr.portfolio.repositories.AccountRepository;
 import dr.portfolio.repositories.UserRepository;
 import dr.portfolio.service.AccountService;
@@ -164,6 +165,11 @@ public class AccountController {
 
 		model.addAttribute("cashTransactionTypes", manualTypes);
 		
+		SweepTotals sweepTotals =
+		        cashTransactionService.getSweepTotals(id);
+
+		model.addAttribute("sweepTotals", sweepTotals);
+		
 		model.addAttribute("pageTitle", account.getName() + " Cash Ledger");
 		model.addAttribute("account", account);
 		model.addAttribute("accountId", id);
@@ -196,6 +202,21 @@ public class AccountController {
 		return "redirect:/accounts/cash/" + accountId;
 	}
 	
+	@PostMapping("/cash/edit")
+    public String editSubmit(
+    		 @RequestParam UUID accountId,
+    	     @RequestParam UUID id,
+    	     @RequestParam LocalDateTime transactionDate,
+    	     @RequestParam CashTransactionType transactionType,
+    	     @RequestParam BigDecimal amount,
+    	     @RequestParam(required = false) String symbol,
+    	     @RequestParam(required = false) String description
+    ) {
+		cashTransactionService.update(id, transactionDate, transactionType, amount, symbol, description);
+    	return "redirect:/accounts/cash/" + accountId;
+    }
+	
+	/*
 	@PostMapping("/cash/dividend")
 	public String addDividend(
 			@RequestParam UUID accountId, 
@@ -230,18 +251,7 @@ public class AccountController {
 		cashTransactionService.withdraw(accountId, transactionDate.atStartOfDay(), amount, description);
 		return "redirect:/accounts/cash/" + accountId;
 	}
+	*/
+	
 
-	@PostMapping("/cash/edit")
-    public String editSubmit(
-    		 @RequestParam UUID accountId,
-    	     @RequestParam UUID id,
-    	     @RequestParam LocalDateTime transactionDate,
-    	     @RequestParam CashTransactionType transactionType,
-    	     @RequestParam BigDecimal amount,
-    	     @RequestParam(required = false) String symbol,
-    	     @RequestParam(required = false) String description
-    ) {
-		cashTransactionService.update(id, transactionDate, transactionType, amount, symbol, description);
-    	return "redirect:/accounts/cash/" + accountId;
-    }
 }
