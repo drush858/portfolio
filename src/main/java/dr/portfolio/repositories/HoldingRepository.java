@@ -21,6 +21,15 @@ public interface HoldingRepository extends JpaRepository<Holding, UUID> {
 	@Query("select distinct h.symbol from Holding h")
     List<String> findAllDistinctSymbols();
 	
+	@Query("""
+		    SELECT DISTINCT h.symbol
+		    FROM Holding h
+		    WHERE h.quantity > 0
+		      AND h.type = 'STOCK'
+		      AND h.symbol <> 'SWVXX'
+		""")
+	List<String> findAllDistinctOpenSymbols();
+	
 	Optional<Holding> findByAccountIdAndSymbol(UUID accountId, String symbol);
 }
 

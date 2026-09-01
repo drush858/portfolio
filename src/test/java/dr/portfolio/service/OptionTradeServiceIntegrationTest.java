@@ -21,7 +21,6 @@ import dr.portfolio.domain.TradeType;
 import dr.portfolio.domain.User;
 import dr.portfolio.domain.Holding;
 import dr.portfolio.repositories.AccountRepository;
-import dr.portfolio.repositories.CashTransactionRepository;
 import dr.portfolio.repositories.HoldingRepository;
 import dr.portfolio.repositories.TradeRepository;
 import dr.portfolio.repositories.UserRepository;
@@ -46,9 +45,6 @@ class OptionTradeServiceIntegrationTest {
     @Autowired
     private TradeRepository tradeRepository;
     
-    @Autowired
-    private CashTransactionRepository cashTransactionRepository;
-
     @Test
     void buyOption_rebuildsHoldingQuantityAndAvgCost() {
         // Arrange

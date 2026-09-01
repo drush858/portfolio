@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<diagram program="umlet" version="15.1.0">
+  <zoom_level>10</zoom_level>
+  <element>
+    <id>UMLClass</id>
+    <coordinates>
+      <x>10</x>
+      <y>10</y>
+      <w>2080</w>
+      <h>430</h>
+    </coordinates>
+    <panel_attributes>dr.portfolio.controller::AccountController
+--
+-accountService: AccountService
+-userRepository: UserRepository
+-accountRepository: AccountRepository
+-cashTransactionService: CashTransactionService
+-incomeDashboardService: IncomeDashboardService
+-holdingMaintenanceService: HoldingMaintenanceService
+--
++AccountController(AccountService accountService, UserRepository userRepository, AccountRepository accountRepository, CashTransactionService cashTransactionService, IncomeDashboardService incomeDashboardService, HoldingMaintenanceService holdingMaintenanceService): ctor
++rebuildHoldings(): String
++incomeDashboard(@RequestParam int year, Principal principal, Model model): String
++viewAccounts(Model model, Principal principal): String
++getAll(@PathVariable UUID userid): AccountDto
+~AccountDto(String name, String number): record
++list(Model model, Principal principal): String
++create(@ModelAttribute Account account, Principal principal): String
++deactivate(@PathVariable UUID id): String
++activate(@PathVariable UUID id): String
++cashLedger(@PathVariable UUID id, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String symbol, Principal principal, Model model): String
++addCashTxn(@RequestParam UUID accountId, @RequestParam LocalDate transactionDate, @RequestParam BigDecimal amount, @RequestParam CashTransactionType transactionType, @RequestParam(required = false) String description): String
++addDividend(@RequestParam UUID accountId, @RequestParam LocalDate transactionDate, @RequestParam BigDecimal amount, @RequestParam(required = false) String symbol, @RequestParam(required = false) String description): String
++addCash(@RequestParam UUID accountId, @RequestParam LocalDate transactionDate, @RequestParam BigDecimal amount, @RequestParam CashTransactionType type, @RequestParam(required = false) String description): String
++withdrawCash(@RequestParam UUID accountId, @RequestParam LocalDate transactionDate, @RequestParam BigDecimal amount, @RequestParam(required = false) String description): String
++editSubmit(@RequestParam UUID accountId, @RequestParam UUID id, @RequestParam LocalDateTime transactionDate, @RequestParam CashTransactionType transactionType, @RequestParam BigDecimal amount, @RequestParam(required = false) String symbol, @RequestParam(required = false) String description): String
+--
+</panel_attributes>
+    <additional_attributes/>
+  </element>
+</diagram>

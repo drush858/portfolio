@@ -194,25 +194,26 @@ public class AccountController {
 	public String addCashTxn(
 			@RequestParam UUID accountId, 
 			@RequestParam LocalDate transactionDate,
+			@RequestParam(required = false) String symbol,
 			@RequestParam BigDecimal amount, 
 			@RequestParam CashTransactionType transactionType,
 			@RequestParam(required = false) String description) 
 	{
-		cashTransactionService.transaction(accountId, transactionDate.atStartOfDay(), amount, transactionType, description);
+		cashTransactionService.createCashTransaction(accountId, transactionDate.atStartOfDay(), symbol, amount, transactionType, description);
 		return "redirect:/accounts/cash/" + accountId;
 	}
 	
 	@PostMapping("/cash/edit")
-    public String editSubmit(
+    public String editCashTxn(
     		 @RequestParam UUID accountId,
     	     @RequestParam UUID id,
     	     @RequestParam LocalDateTime transactionDate,
-    	     @RequestParam CashTransactionType transactionType,
+      	     @RequestParam(required = false) String symbol,
     	     @RequestParam BigDecimal amount,
-    	     @RequestParam(required = false) String symbol,
+    	     @RequestParam CashTransactionType transactionType,
     	     @RequestParam(required = false) String description
     ) {
-		cashTransactionService.update(id, transactionDate, transactionType, amount, symbol, description);
+		cashTransactionService.editCashTransaction(id, transactionDate, transactionType, amount, symbol, description);
     	return "redirect:/accounts/cash/" + accountId;
     }
 	

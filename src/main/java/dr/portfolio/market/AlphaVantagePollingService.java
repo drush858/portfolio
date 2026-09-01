@@ -44,7 +44,7 @@ public class AlphaVantagePollingService {
     @EventListener(ApplicationReadyEvent.class)
     public void registerSymbols() {
     	symbols.clear();
-    	symbols.addAll(holdingRepository.findAllDistinctSymbols());
+    	symbols.addAll(holdingRepository.findAllDistinctOpenSymbols());
     	log.info("Loaded {} symbols for price polling", symbols.size());
 
         if (!symbols.isEmpty()) {
