@@ -147,13 +147,14 @@ public class AccountController {
 	        @RequestParam(defaultValue = "0") int page,
 	        @RequestParam(defaultValue = "10") int size, 
 	        @RequestParam(required = false) String symbol,
+	        @RequestParam(required = false) CashTransactionType type,
 	        Principal principal, 
 	        Model model) {
 
 		Account account = accountService.findByAccountIdAndUsername(id, principal.getName());
 
 		Page<CashLedgerRow> pageObj =
-		        cashTransactionService.buildLedger(id, page, size, symbol);
+		        cashTransactionService.buildLedger(id, page, size, symbol, type);
 		CashSummary summary = cashTransactionService.calculateSummary(id);
 		List<String> symbols = cashTransactionService.findSymbols(id);
 
@@ -164,6 +165,14 @@ public class AccountController {
 		              .toList();
 
 		model.addAttribute("cashTransactionTypes", manualTypes);
+		
+		model.addAttribute(
+			    "transactionTypes",
+			    Arrays.stream(CashTransactionType.values())
+			        .sorted(Comparator.comparingInt(CashTransactionType::getSortOrder))
+			        .toList()
+			);
+		model.addAttribute("selectedType", type == null ? "" : type.name());
 		
 		SweepTotals sweepTotals =
 		        cashTransactionService.getSweepTotals(id);

@@ -125,5 +125,55 @@ public interface CashTransactionRepository
         	        @Param("beforeDate") LocalDateTime beforeDate,
         	        @Param("beforeId") UUID beforeId
         	);
+        
+        @Query("""
+        	    SELECT COALESCE(SUM(c.amount), 0)
+        	    FROM CashTransaction c
+        	    WHERE c.account.id = :accountId
+        	      AND c.transactionType = :type
+        	      AND c.transactionDate >= :start
+        	      AND c.transactionDate < :end
+        	    """)
+        	BigDecimal sumByAccountAndTypeAndDateRange(
+        	    UUID accountId,
+        	    CashTransactionType type,
+        	    LocalDateTime start,
+        	    LocalDateTime end
+        	);
+        
+        @Query("""
+        	    SELECT c
+        	    FROM CashTransaction c
+        	    WHERE c.account.id = :accountId
+        	      AND (:symbol IS NULL OR :symbol = ''
+        	           OR LOWER(c.symbol) LIKE LOWER(CONCAT('%', :symbol, '%')))
+        	      AND (:type IS NULL OR c.transactionType = :type)
+        	    """)
+        	Page<CashTransaction> searchTransactions(
+        	    UUID accountId,
+        	    String symbol,
+        	    CashTransactionType type,
+        	    Pageable pageable
+        	);
+        
+        @Query("""
+        	    SELECT c
+        	    FROM CashTransaction c
+        	    WHERE c.account.id = :accountId
+        	      AND (
+        	          :symbol IS NULL
+        	          OR UPPER(c.symbol) = UPPER(:symbol)
+        	      )
+        	      AND (
+        	          :type IS NULL
+        	          OR c.transactionType = :type
+        	      )
+        	    ORDER BY c.transactionDate DESC, c.id DESC
+        	    """)
+        	Page<CashTransaction> searchLedger(
+        	        @Param("accountId") UUID accountId,
+        	        @Param("symbol") String symbol,
+        	        @Param("type") CashTransactionType type,
+        	        Pageable pageable);
 }
 

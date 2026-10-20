@@ -1,6 +1,7 @@
 package dr.portfolio.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -52,9 +53,12 @@ public class CashTransactionService {
 			BigDecimal amount = (BigDecimal) row[1];
 
 			switch (type) {
-			case SWEEP_TO_FUTURES -> sweptTo = amount.abs();
+			
+				case SWEEP_TO_FUTURES -> sweptTo = amount.abs();
 
-			case SWEEP_FROM_FUTURES -> sweptFrom = amount.abs();
+				case SWEEP_FROM_FUTURES -> sweptFrom = amount.abs();
+			
+				default -> throw new IllegalArgumentException("Unexpected value: " + type);
 
 			}
 		}
@@ -146,19 +150,33 @@ public class CashTransactionService {
 		return symbols;
 	}
 
-	public Page<CashLedgerRow> buildLedger(UUID accountId, int page, int size, String symbol) {
+	public Page<CashLedgerRow> buildLedger(
+			UUID accountId, 
+			int page, 
+			int size, 
+			String symbol,
+			CashTransactionType type) {
 
 		Pageable pageable = PageRequest.of(page, size);
 
-		Page<CashTransaction> txPage;
+//		Page<CashTransaction> txPage;
 
-		if (symbol != null && !symbol.isBlank()) {
-			txPage = cashTransactionRepository.findByAccountIdAndSymbolOrderByTransactionDateDescIdDesc(accountId,
-					symbol.trim().toUpperCase(), pageable);
-		} else {
-			txPage = cashTransactionRepository.findByAccountIdOrderByTransactionDateDesc(accountId, pageable);
-		}
+//		if (symbol != null && !symbol.isBlank()) {
+//			txPage = cashTransactionRepository.findByAccountIdAndSymbolOrderByTransactionDateDescIdDesc(accountId,
+//					symbol.trim().toUpperCase(), pageable);
+//		} else {
+//			txPage = cashTransactionRepository.findByAccountIdOrderByTransactionDateDesc(accountId, pageable);
+//		}
 
+		String searchSymbol =
+		       (symbol == null || symbol.isBlank())
+		                    ? null
+		                    : symbol.trim().toUpperCase();
+
+		Page<CashTransaction> txPage =
+		            cashTransactionRepository.searchLedger(
+		                    accountId, searchSymbol, type, pageable);		
+		
 		List<CashTransaction> pageTxs = new ArrayList<>(txPage.getContent());
 
 		if (pageTxs.isEmpty()) {
@@ -219,8 +237,27 @@ public class CashTransactionService {
 		// Starting balance is optional — set to 0 unless you
 		// later add an OPENING_BALANCE transaction type
 		double startingBalance = 0.0;
+		
+		LocalDateTime ytdStart = LocalDate.of(2026, 1, 1).atStartOfDay();
+	    LocalDateTime ytdEnd = LocalDate.of(2027, 1, 1).atStartOfDay();
+		BigDecimal sumDividends = cashTransactionRepository.sumByAccountAndTypeAndDateRange(accountId, 
+													                                        CashTransactionType.DIVIDEND,
+													                                        ytdStart, 
+													                                        ytdEnd);
+		BigDecimal sumInterest = cashTransactionRepository.sumByAccountAndTypeAndDateRange(accountId, 
+  													                                       CashTransactionType.INTEREST,
+  													                                       ytdStart, 
+  													                                       ytdEnd);
+		BigDecimal totalIncome = sumDividends.add(sumInterest);
+		
+		BigDecimal totalWithdrawals = cashTransactionRepository.sumByAccountAndTypeAndDateRange(accountId, 
+																			                  CashTransactionType.WITHDRAWAL,
+																			                  ytdStart, 
+																			                  ytdEnd)
+				.abs();
 
-		return new CashSummary(round(startingBalance), round(totalIn), round(totalOut), round(currentBalance));
+		return new CashSummary(round(startingBalance), round(totalIn), round(totalOut), round(currentBalance),
+				               round(totalIncome.doubleValue()), round(totalWithdrawals.doubleValue()) );
 
 	}
 
