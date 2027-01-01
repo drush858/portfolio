@@ -14,6 +14,12 @@ public class SoldHoldingView {
     private double percentGain;
     
     private double dividends;
+    private double shortTermProceeds;
+    private double shortTermCostBasis;
+    private double shortTermGain;
+    private double longTermProceeds;
+    private double longTermCostBasis;
+    private double longTermGain;
     private double totalReturn;
     private double totalReturnPercent;
     
@@ -29,6 +35,19 @@ public class SoldHoldingView {
         recalcTotals();
     }
     
+    // Records one matched lot in the short/long-term split only;
+    // addSale() remains responsible for the overall totals.
+    public void addLotSplit(double proceeds, double costBasis, boolean longTerm) {
+        if (longTerm) {
+            this.longTermProceeds += proceeds;
+            this.longTermCostBasis += costBasis;
+        } else {
+            this.shortTermProceeds += proceeds;
+            this.shortTermCostBasis += costBasis;
+        }
+        recalcTotals();
+    }
+
     public void addDividends(double dividends) {
         this.dividends += dividends;
         recalcTotals();
@@ -36,6 +55,8 @@ public class SoldHoldingView {
 
     private void recalcTotals() {
         this.gain = this.proceeds - this.costBasis;
+        this.shortTermGain = this.shortTermProceeds - this.shortTermCostBasis;
+        this.longTermGain = this.longTermProceeds - this.longTermCostBasis;
         this.totalReturn = this.gain + this.dividends;
         this.percentGain = this.costBasis == 0 ? 0 : this.gain / this.costBasis;
         this.totalReturnPercent = this.costBasis == 0 ? 0 : this.totalReturn / this.costBasis;
@@ -118,4 +139,11 @@ public class SoldHoldingView {
 		this.accountName = accountName;
 	}
 	
+
+	public double getShortTermProceeds() { return shortTermProceeds; }
+	public double getShortTermCostBasis() { return shortTermCostBasis; }
+	public double getShortTermGain() { return shortTermGain; }
+	public double getLongTermProceeds() { return longTermProceeds; }
+	public double getLongTermCostBasis() { return longTermCostBasis; }
+	public double getLongTermGain() { return longTermGain; }
 }

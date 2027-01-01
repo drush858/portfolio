@@ -238,8 +238,8 @@ public class CashTransactionService {
 		// later add an OPENING_BALANCE transaction type
 		double startingBalance = 0.0;
 		
-		LocalDateTime ytdStart = LocalDate.of(2026, 1, 1).atStartOfDay();
-	    LocalDateTime ytdEnd = LocalDate.of(2027, 1, 1).atStartOfDay();
+		LocalDateTime ytdStart = LocalDate.now().withDayOfYear(1).atStartOfDay();
+	    LocalDateTime ytdEnd = ytdStart.plusYears(1);
 		BigDecimal sumDividends = cashTransactionRepository.sumByAccountAndTypeAndDateRange(accountId, 
 													                                        CashTransactionType.DIVIDEND,
 													                                        ytdStart, 

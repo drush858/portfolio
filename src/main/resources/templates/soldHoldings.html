@@ -49,6 +49,15 @@
 								<th class="px-1 py-1 text-right text-sm font-bold">
 									Gain
 								</th>
+								<th class="px-1 py-1 text-left text-sm font-bold">
+									Term
+								</th>
+								<th class="px-1 py-1 text-right text-sm font-bold">
+									Short-Term Gain
+								</th>
+								<th class="px-1 py-1 text-right text-sm font-bold">
+									Long-Term Gain
+								</th>
 								<th class="px-1 py-1 text-right text-sm font-bold">
 									% Gain
 								</th>
@@ -86,6 +95,16 @@
 						          th:text="${#numbers.formatCurrency(s.gain)}"
 						          th:classappend="${s.gain >= 0} ? 'text-green-600' : 'text-red-600'"></td>
 
+						      <td class="px-1 py-1 font-medium" th:text="${s.termLabel}"></td>
+
+						      <td class="px-1 py-1 text-right font-medium"
+						          th:text="${#numbers.formatCurrency(s.shortTermGain)}"
+						          th:classappend="${s.shortTermGain >= 0} ? 'text-green-600' : 'text-red-600'"></td>
+
+						      <td class="px-1 py-1 text-right font-medium"
+						          th:text="${#numbers.formatCurrency(s.longTermGain)}"
+						          th:classappend="${s.longTermGain >= 0} ? 'text-green-600' : 'text-red-600'"></td>
+
 						      <td class="px-1 py-1 text-right font-medium"
 						          th:text="${#numbers.formatPercent(s.percentGain, 0, 2)}"
 						          th:classappend="${s.percentGain >= 0} ? 'text-green-600' : 'text-red-600'"></td>
@@ -117,7 +136,7 @@
 						    <!-- Expandable detail row -->
 						    <tr th:id="'sold-details-' + ${#strings.replace(s.accountName, ' ', '_')} + '-' + ${s.symbol}"
 						        class="hidden bg-slate-900">
-						      <td colspan="10" class="px-6 py-4">
+						      <td colspan="13" class="px-6 py-4">
 
 						        <div class="overflow-hidden rounded-xl border border-slate-700">
 						          <table class="min-w-full divide-y divide-slate-700 text-sm">
@@ -164,10 +183,14 @@
 									        th:text="${#numbers.formatCurrency(d.gain)}"
 									        th:classappend="${d.gain >= 0} ? 'text-green-700' : 'text-red-700'">
 									    </td>
+
+									    <td class="px-1 py-1 text-right"
+									        th:text="${d.longTerm ? 'Long-Term' : 'Short-Term'}">
+									    </td>
 									  </tr>
 
 									  <tr th:if="${#lists.isEmpty(matchingDetails)}">
-									    <td colspan="5" class="px-1 py-1 text-center text-slate-400">
+									    <td colspan="7" class="px-1 py-1 text-center text-slate-400">
 									      No detail rows found
 									    </td>
 									  </tr>
@@ -195,7 +218,7 @@
 									    </td>
 										
 										<td class="px-1 py-1 text-right font-mono"
-										    th:text="${s.maxDaysHeld >= 365 ? 'Long-Term' : 'Short-Term'}">
+										    th:text="${s.termLabel}">
 										</td>
 										
 									  </tr>
@@ -226,6 +249,13 @@
 								<td class="px-1 py-2 text-right" th:text="${#numbers.formatCurrency(account.totalGain)}"
 									th:classappend="${account.totalGain >= 0} ? 'text-green-700' : 'text-red-700'">
 								</td>
+								<td class="px-1 py-2"></td>
+								<td class="px-1 py-2 text-right" th:text="${#numbers.formatCurrency(account.shortTermGain)}"
+									th:classappend="${account.shortTermGain >= 0} ? 'text-green-700' : 'text-red-700'">
+								</td>
+								<td class="px-1 py-2 text-right" th:text="${#numbers.formatCurrency(account.longTermGain)}"
+									th:classappend="${account.longTermGain >= 0} ? 'text-green-700' : 'text-red-700'">
+								</td>
 								<td class="px-1 py-2 text-right"
 									th:text="${#numbers.formatPercent(account.totalPercentGain, 0, 2)}"
 									th:classappend="${account.totalPercentGain >= 0} ? 'text-green-700' : 'text-red-700'">
@@ -241,6 +271,7 @@
 									th:text="${#numbers.formatPercent(account.totalReturnPercent, 0, 2)}"
 									th:classappend="${account.totalReturnPercent >= 0} ? 'text-green-600' : 'text-red-600'">
 								</td>
+								<td class="px-1 py-2"></td>
 							</tr>
 						</tfoot>
 					</table>
