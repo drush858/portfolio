@@ -35,6 +35,8 @@ public class SoldHoldingsExcelExportService {
         header.createCell(6).setCellValue("Dividends");
         header.createCell(7).setCellValue("TotalReturn");
         header.createCell(8).setCellValue("TotalReturn%");
+        header.createCell(9).setCellValue("Short-Term Gain");
+        header.createCell(10).setCellValue("Long-Term Gain");
         
         for (SoldHoldingView v : holdings) {
             Row row = sheet.createRow(rowNum++);
@@ -47,12 +49,20 @@ public class SoldHoldingsExcelExportService {
             row.createCell(6).setCellValue(v.getDividends());
             row.createCell(7).setCellValue(v.getTotalReturn());
             row.createCell(8).setCellValue(v.getTotalReturnPercent());
+            row.createCell(9).setCellValue(v.getShortTermGain());
+            row.createCell(10).setCellValue(v.getLongTermGain());
         }
 
         rowNum++; // spacer
 
         Row totalsHeader = sheet.createRow(rowNum++);
         totalsHeader.createCell(0).setCellValue("Account Totals");
+        totalsHeader.createCell(9).setCellValue("Short-Term Proceeds");
+        totalsHeader.createCell(10).setCellValue("Short-Term Cost Basis");
+        totalsHeader.createCell(11).setCellValue("Short-Term Gain");
+        totalsHeader.createCell(12).setCellValue("Long-Term Proceeds");
+        totalsHeader.createCell(13).setCellValue("Long-Term Cost Basis");
+        totalsHeader.createCell(14).setCellValue("Long-Term Gain");
 
         for (AccountSoldTotals t : accountTotals) {
             Row row = sheet.createRow(rowNum++);
@@ -63,9 +73,15 @@ public class SoldHoldingsExcelExportService {
             row.createCell(6).setCellValue(t.getDividends());
             row.createCell(7).setCellValue(t.getTotalReturn());
             row.createCell(8).setCellValue(t.getTotalReturnPercent());
+            row.createCell(9).setCellValue(t.getShortTermProceeds());
+            row.createCell(10).setCellValue(t.getShortTermCostBasis());
+            row.createCell(11).setCellValue(t.getShortTermGain());
+            row.createCell(12).setCellValue(t.getLongTermProceeds());
+            row.createCell(13).setCellValue(t.getLongTermCostBasis());
+            row.createCell(14).setCellValue(t.getLongTermGain());
         }
 
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 15; i++) {
             sheet.autoSizeColumn(i);
         }
 

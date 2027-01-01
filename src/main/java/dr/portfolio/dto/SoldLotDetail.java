@@ -11,5 +11,6 @@ public record SoldLotDetail(
 	    double avgCost,
 	    double soldPrice,
 	    double gain,
-	    long daysHeld
+	    long daysHeld,
+	    boolean longTerm
 	) {}

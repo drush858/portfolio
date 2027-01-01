@@ -68,17 +68,45 @@ public class RealizedGainService {
                 continue;
             }
 
+            // SELL and OPTION_EXPIRE are both dispositions. Lots must be
+            // consumed for every disposition up to and including the
+            // requested year, otherwise prior-year sales leave lots in the
+            // queue that later sales match against again. Only dispositions
+            // in the requested year are recorded/reported.
             if (trade.getTradeType() == TradeType.SELL
-                    && trade.getTradeDate().getYear() == year) {
+                    || trade.getTradeType() == TradeType.OPTION_EXPIRE) {
 
-                double proceeds = trade.getQuantity() * trade.getPrice() * multiplier;
+                boolean report = trade.getTradeDate().getYear() == year;
 
-                String key = accountName + "|" + symbol;
-                AccountSymbolTotals symbolTotals =
-                    byAccountSymbol.computeIfAbsent(
-                        key,
-                        k -> new AccountSymbolTotals(accountName, symbol)
-                    );
+                // Expired options are disposed of for $0 proceeds.
+                double proceeds = trade.getTradeType() == TradeType.OPTION_EXPIRE
+                    ? 0.0
+                    : trade.getQuantity() * trade.getPrice() * multiplier;
+
+                AccountSymbolTotals symbolTotals = null;
+                AccountSoldTotals accountTotals = null;
+                SoldHoldingView holdingView = null;
+
+                if (report) {
+                    String key = accountName + "|" + symbol;
+                    symbolTotals =
+                        byAccountSymbol.computeIfAbsent(
+                            key,
+                            k -> new AccountSymbolTotals(accountName, symbol)
+                        );
+
+                    accountTotals = totalsByAccount
+                        .computeIfAbsent(accountName, AccountSoldTotals::new);
+
+                    holdingView =
+                        byHolding.computeIfAbsent(holdingId, id -> {
+                            SoldHoldingView v = new SoldHoldingView();
+                            v.setHoldingId(id);
+                            v.setSymbol(symbol);
+                            v.setAccountName(accountName);
+                            return v;
+                        });
+                }
 
                 double costBasis = consumeLotsForSale(
                     lots,
@@ -86,27 +114,17 @@ public class RealizedGainService {
                     accountName,
                     symbol,
                     multiplier,
+                    report,
                     soldLotDetails,
-                    symbolTotals
+                    symbolTotals,
+                    accountTotals,
+                    holdingView
                 );
 
-                SoldHoldingView holdingView =
-                    byHolding.computeIfAbsent(holdingId, id -> {
-                        SoldHoldingView v = new SoldHoldingView();
-                        v.setHoldingId(id);
-                        v.setSymbol(symbol);
-                        v.setAccountName(accountName);
-                        return v;
-                    });
-
-                holdingView.addSale(trade.getQuantity(), proceeds, costBasis);
-
-                totalsByAccount
-                    .computeIfAbsent(accountName, AccountSoldTotals::new)
-                    .add(proceeds, costBasis);
-
-                symbolTotals.add(proceeds, costBasis);
-                symbolTotals.updateLastSoldDate(trade.getTradeDate());
+                if (report) {
+                    holdingView.addSale(trade.getQuantity(), proceeds, costBasis);
+                    symbolTotals.updateLastSoldDate(trade.getTradeDate());
+                }
             }
         }
 
@@ -169,8 +187,11 @@ public class RealizedGainService {
             String accountName,
             String symbol,
             double multiplier,
+            boolean report,
             List<SoldLotDetail> soldLotDetails,
-            AccountSymbolTotals symbolTotals) {
+            AccountSymbolTotals symbolTotals,
+            AccountSoldTotals accountTotals,
+            SoldHoldingView holdingView) {
 
         int sellQty = trade.getQuantity();
         double costBasis = 0.0;
@@ -186,25 +207,38 @@ public class RealizedGainService {
             long daysHeld = ChronoUnit.DAYS.between(lot.buyDate(), trade.getTradeDate());
 
             double matchedCostBasis = matched * lot.price() * multiplier;
-            double matchedProceeds = matched * trade.getPrice() * multiplier;
+            double matchedProceeds = trade.getTradeType() == TradeType.OPTION_EXPIRE
+                ? 0.0
+                : matched * trade.getPrice() * multiplier;
             double matchedGain = matchedProceeds - matchedCostBasis;
 
             costBasis += matchedCostBasis;
             sellQty -= matched;
 
-            soldLotDetails.add(new SoldLotDetail(
-                accountName,
-                lot.buyDate(),
-                trade.getTradeDate(),
-                symbol,
-                matched,
-                lot.price(),
-                trade.getPrice(),
-                matchedGain,
-                daysHeld
-            ));
+            if (report) {
+                // Long-term only when held more than one year:
+                // exactly one year is still short-term.
+                boolean longTerm = trade.getTradeDate().toLocalDate()
+                    .isAfter(lot.buyDate().toLocalDate().plusYears(1));
 
-            symbolTotals.updateMaxDaysHeld(daysHeld);
+                soldLotDetails.add(new SoldLotDetail(
+                    accountName,
+                    lot.buyDate(),
+                    trade.getTradeDate(),
+                    symbol,
+                    matched,
+                    lot.price(),
+                    trade.getTradeType() == TradeType.OPTION_EXPIRE ? 0.0 : trade.getPrice(),
+                    matchedGain,
+                    daysHeld,
+                    longTerm
+                ));
+
+                symbolTotals.updateMaxDaysHeld(daysHeld);
+                symbolTotals.addLot(matchedProceeds, matchedCostBasis, longTerm);
+                accountTotals.addLot(matchedProceeds, matchedCostBasis, longTerm);
+                holdingView.addLotSplit(matchedProceeds, matchedCostBasis, longTerm);
+            }
 
             if (lot.qty() > matched) {
                 lots.addFirst(new BuyLot(

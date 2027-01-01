@@ -121,6 +121,27 @@ public class TradeService {
         updateCashForTrade(trade);
     }
     
+    // Signed cash impact of a trade: buys are cash out, sells cash in,
+    // expired options move no cash. Options carry the x100 multiplier.
+    private BigDecimal cashAmountForTrade(Trade trade) {
+
+        BigDecimal amount = BigDecimal.valueOf(trade.getPrice())
+                .multiply(BigDecimal.valueOf(trade.getQuantity()));
+
+        if (isOptionSymbol(trade.getSymbol())) {
+            amount = amount.multiply(BigDecimal.valueOf(100)); // options multiplier
+        }
+
+        switch (trade.getTradeType()) {
+            case BUY -> amount = amount.negate();   // cash out
+            case SELL -> { /* cash in */ }
+            case OPTION_EXPIRE -> amount = BigDecimal.ZERO;
+            default -> {}
+        }
+
+        return amount;
+    }
+
     private void updateCashForTrade(Trade trade) {
 
         CashTransaction cash = cashTransactionRepository
@@ -129,20 +150,7 @@ public class TradeService {
 
         if (cash == null) return;
 
-        BigDecimal amount = BigDecimal.valueOf(trade.getPrice())
-                .multiply(BigDecimal.valueOf(trade.getQuantity()));
-
-        if (isOptionSymbol(trade.getSymbol())) {
-			amount = amount.multiply(BigDecimal.valueOf(100)); // options multiplier
-		}
-        
-        // determine sign
-        switch (trade.getTradeType()) {
-            case BUY -> amount = amount.negate();   // cash out
-            case SELL -> { /* cash in */ }
-            case OPTION_EXPIRE -> amount = BigDecimal.ZERO;
-            default -> {}
-        }
+        BigDecimal amount = cashAmountForTrade(trade);
 
         cash.setAmount(amount);
         cash.setTransactionDate(trade.getTradeDate());
@@ -172,27 +180,7 @@ public class TradeService {
         holdingRebuildService.rebuildHolding(trade.getHolding());
 
         // 🔥 OPTIONAL but likely needed
-        updateCashTransactionForTrade(trade);
-    }
-    
-    private void updateCashTransactionForTrade(Trade trade) {
-
-        CashTransaction cash = cashTransactionRepository
-                .findByTrade_Id(trade.getId())
-                .orElseThrow();
-
-        BigDecimal amount = BigDecimal.valueOf(trade.getPrice())
-                .multiply(BigDecimal.valueOf(trade.getQuantity()));
-
-        if (trade.getTradeType() == TradeType.BUY) {
-            amount = amount.negate(); // cash out
-        }
-
-        cash.setAmount(amount);
-        cash.setTransactionDate(trade.getTradeDate());
-        cash.setDescription("Updated " + trade.getTradeType());
-
-        cashTransactionRepository.save(cash);
+        updateCashForTrade(trade);
     }
     
     @Transactional
@@ -221,8 +209,7 @@ public class TradeService {
 
         Trade savedTrade = tradeRepository.save(trade);
 
-        BigDecimal proceeds = BigDecimal.valueOf(savedTrade.getPrice())
-                .multiply(BigDecimal.valueOf(savedTrade.getQuantity()));
+        BigDecimal proceeds = cashAmountForTrade(savedTrade);
 
         CashTransaction cashTransaction = cashTransactionRepository.findByTrade_Id(savedTrade.getId())
                 .orElseGet(() -> {
