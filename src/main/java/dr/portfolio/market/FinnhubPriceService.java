@@ -19,16 +19,18 @@ public class FinnhubPriceService implements MarketPriceService {
 
     private static final Duration CACHE_TTL = Duration.ofMinutes(10);
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
     private final String apiKey;
 
     private final Map<String, CachedPrice> cache = new ConcurrentHashMap<>();
     
     private final Set<String> trackedSymbols = ConcurrentHashMap.newKeySet();
 
-    public FinnhubPriceService(@Value("${finnhub.api.key}") String apiKey) 
+    public FinnhubPriceService(@Value("${finnhub.api.key}") String apiKey,
+                               RestTemplate restTemplate)
     {
         this.apiKey = apiKey;
+        this.restTemplate = restTemplate;
     }
 
     @Override

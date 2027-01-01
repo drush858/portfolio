@@ -39,6 +39,22 @@
     No trades were imported.
 </p>
 
+<p class="warning"
+   th:if="${duplicateCount != null and duplicateCount > 0}"
+   th:text="'Skipped ' + ${duplicateCount} + ' duplicate trade(s) that were already recorded.'">
+</p>
+
+<div th:if="${duplicates != null and !duplicates.isEmpty()}">
+    <h3>Duplicates Skipped</h3>
+    <table>
+        <tbody>
+            <tr th:each="dup : ${duplicates}">
+                <td th:text="${dup}"></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
 <div th:if="${errors != null and !errors.isEmpty()}">
     <h3>Errors</h3>
     <p class="error">

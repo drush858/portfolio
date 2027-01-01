@@ -497,6 +497,8 @@ public class TradeController {
 
         model.addAttribute("imported", result.importedCount());
         model.addAttribute("errors", result.errors());
+        model.addAttribute("duplicates", result.duplicates());
+        model.addAttribute("duplicateCount", result.duplicateCount());
 
         return "trade-import-result";
     }
