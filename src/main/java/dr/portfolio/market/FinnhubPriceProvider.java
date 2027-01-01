@@ -7,13 +7,16 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import dr.portfolio.dto.market.FinnhubQuote;
 
-@Service
 public class FinnhubPriceProvider implements PriceProvider {
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
 
     @Value("${finnhub.api.key}")
     private String apiKey;
+
+    public FinnhubPriceProvider(RestTemplate restTemplate) {
+        this.restTemplate = restTemplate;
+    }
 
     @Override
     public String name() {

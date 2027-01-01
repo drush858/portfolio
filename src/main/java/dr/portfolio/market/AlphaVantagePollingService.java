@@ -69,16 +69,25 @@ public class AlphaVantagePollingService {
     	if (symbols == null || symbols.isEmpty()) {
     		return;
     	}
+	    // Symbol list can shrink (registerSymbols reload); never index past it.
+	    currentIndex = currentIndex % symbols.size();
 	    String symbol = symbols.get(currentIndex);
-	    Double price = priceProvider.fetchPrice(symbol);
-	    if (price != null) {
-	    	priceCache.update(symbol, price);
-	    	log.info("Updated price cache: {} = {}", symbol, price);
-	    } else {
-	    	System.out.println("Fetched price is null for " + symbol);	
+	    try {
+	        Double price = priceProvider.fetchPrice(symbol);
+	        if (price != null) {
+	        	priceCache.update(symbol, price);
+	        	log.info("Updated price cache: {} = {}", symbol, price);
+	        } else {
+	        	log.warn("Fetched price is null for {}", symbol);
+	        }
+	    } catch (Exception e) {
+	        // One failing symbol must not wedge polling on it forever.
+	        log.warn("Price refresh failed for {}", symbol, e);
+	    } finally {
+	        if (!symbols.isEmpty()) {
+	            currentIndex = (currentIndex + 1) % symbols.size();
+	        }
 	    }
-
-	    currentIndex = (currentIndex + 1) % symbols.size();
     }
 
     //@Scheduled(fixedRate = 15_000) // every 15 seconds (safe)

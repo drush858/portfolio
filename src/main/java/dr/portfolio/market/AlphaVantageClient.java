@@ -10,7 +10,11 @@ import dr.portfolio.dto.market.AlphaVantageResponse;
 @Service
 public class AlphaVantageClient {
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
+
+    public AlphaVantageClient(RestTemplate restTemplate) {
+        this.restTemplate = restTemplate;
+    }
 
     @Value("${alphavantage.api.key}")
     private String apiKey;

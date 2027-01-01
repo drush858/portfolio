@@ -1,5 +1,6 @@
 package dr.portfolio.repositories;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import dr.portfolio.domain.Holding;
+import dr.portfolio.domain.TradeType;
 import dr.portfolio.domain.Trade;
 import dr.portfolio.domain.User;
 
@@ -57,5 +59,31 @@ public interface TradeRepository extends JpaRepository<Trade, UUID> {
 	        where t.holding.account.id = :accountId
 	    """)
 	List<String> findDistinctSymbolsByAccountId(UUID accountId);
+
+	/**
+	 * Duplicate check for CSV import: same account, symbol, type, quantity
+	 * and price with a trade date in [start, end) — callers pass one
+	 * calendar day. Price compared with a small tolerance since it is a
+	 * double column.
+	 */
+	@Query("""
+	        SELECT COUNT(t) > 0
+	        FROM Trade t
+	        WHERE t.holding.account.id = :accountId
+	          AND UPPER(t.symbol) = :symbol
+	          AND t.tradeType = :tradeType
+	          AND t.quantity = :quantity
+	          AND ABS(t.price - :price) < 0.0001
+	          AND t.tradeDate >= :start
+	          AND t.tradeDate < :end
+	    """)
+	boolean existsDuplicateTrade(
+	        @Param("accountId") UUID accountId,
+	        @Param("symbol") String symbol,
+	        @Param("tradeType") TradeType tradeType,
+	        @Param("quantity") int quantity,
+	        @Param("price") double price,
+	        @Param("start") LocalDateTime start,
+	        @Param("end") LocalDateTime end);
 
 }
