@@ -97,7 +97,7 @@ class TradeImportServiceTest {
 
     @Test
     void oneBadRow_doesNotStopOrRollBackGoodRows() throws Exception {
-        when(tradeService.buy(argThat(t -> "BAD".equals(t.getSymbol())), anyString()))
+        lenient().when(tradeService.buy(argThat(t -> "BAD".equals(t.getSymbol())), anyString()))
                 .thenThrow(new IllegalArgumentException("boom"));
 
         ImportResult result = importCsv(
