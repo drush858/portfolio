@@ -16,7 +16,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.web.multipart.MultipartFile;
 
 import dr.portfolio.domain.Account;
@@ -37,8 +37,6 @@ class TradeImportServiceTest {
     @Mock
     private PlatformTransactionManager transactionManager;
     @Mock
-    private TransactionStatus transactionStatus;
-    @Mock
     private MultipartFile file;
 
     private TradeImportService importService;
@@ -55,8 +53,11 @@ class TradeImportServiceTest {
         account.setId(UUID.randomUUID());
         lenient().when(accountService.findByNumberAndUsername(anyString(), anyString()))
                 .thenReturn(account);
+        // A fresh real status per row, like a real transaction manager.
+        // A single shared mock status does not behave like separate
+        // transactions across rows.
         lenient().when(transactionManager.getTransaction(any()))
-                .thenReturn(transactionStatus);
+                .thenAnswer(inv -> new SimpleTransactionStatus());
         lenient().when(tradeRepository.existsDuplicateTrade(
                 any(), anyString(), any(), anyInt(), anyDouble(), any(), any()))
                 .thenReturn(false);
@@ -107,8 +108,8 @@ class TradeImportServiceTest {
         assertEquals(2, result.importedCount());
         assertEquals(1, result.errors().size());
         // Each row got its own transaction: good rows committed, bad rolled back.
-        verify(transactionManager, times(2)).commit(transactionStatus);
-        verify(transactionManager, times(1)).rollback(transactionStatus);
+        verify(transactionManager, times(2)).commit(any());
+        verify(transactionManager, times(1)).rollback(any());
     }
 
     @Test
